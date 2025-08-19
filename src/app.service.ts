@@ -6,3 +6,6 @@ export class AppService {
     return 'Hello World!';
   }
 }
+// test
+// test
+// test coverage trigger
