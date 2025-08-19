@@ -17,12 +17,19 @@
     "test:watch": "jest --watch",
     "ci:coverage": "npm run test:cov && node ./scripts/print-coverage-summary.js",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:cov": "jest --coverage --runInBand",
+    "coverage:save": "node -e \"const fs=require('fs'); const coverage=JSON.parse(fs.readFileSync('coverage/coverage-summary.json')); fs.writeFileSync('coverage-latest.json', JSON.stringify({...coverage, timestamp: new Date().toISOString()}))\"",
+    "webhook:simulate": "curl -X POST http://localhost:3000/coverage/trigger/test-pr -H 'Content-Type: application/json'"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/websockets": "^11.0.1",
+    "@nestjs/platform-socket.io": "^11.0.1",
+    "@octokit/rest": "^20.0.2",
+    "socket.io": "^4.7.5",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -56,9 +63,10 @@
     "coverageReporters": [
       "text",
       "lcov",
-      "html"
+      "html",
+      "json-summary"
     ],
-    "coverageDirectory": "coverage",
+    "coverageDirectory": "../coverage",
     "moduleFileExtensions": [
       "js",
       "json",
@@ -70,7 +78,10 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.(t|j)s",
+      "!**/*.spec.ts",
+      "!**/node_modules/**",
+      "!**/coverage/**"
     ],
     "testEnvironment": "node"
   }

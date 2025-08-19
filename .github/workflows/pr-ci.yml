@@ -1,4 +1,4 @@
-name: PR CI
+name: PR CI & Coverage
 
 on:
   pull_request:
@@ -8,43 +8,83 @@ permissions:
   contents: read
   pull-requests: write
   statuses: write
+  pages: write
+  id-token: write
 
 jobs:
   test-and-coverage:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
         with:
-          node-version: '20'
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
           cache: 'npm'
 
-      - run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-      - run: npm run test:cov
+      - name: Run linting
+        run: npm run lint
 
-      - uses: actions/upload-artifact@v4
+      - name: Run tests with coverage
+        run: npm run test:cov
+
+      - name: Upload coverage artifacts
+        uses: actions/upload-artifact@v4
         with:
           name: coverage-${{ github.event.pull_request.number }}
           path: coverage
-          retention-days: 7
+          retention-days: 30
 
       - name: Read coverage summary
-        id: cov
+        id: coverage
         run: |
-          npx ts-node ./scripts/print-coverage-summary.ts > cov.txt
+          npx ts-node ./scripts/print-coverage-summary.ts > coverage-summary.txt
           echo "SUMMARY<<EOF" >> $GITHUB_OUTPUT
-          cat cov.txt >> $GITHUB_OUTPUT
+          cat coverage-summary.txt >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Deploy coverage to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./coverage/lcov-report
+          destination_dir: pr-${{ github.event.pull_request.number }}
+
+      - name: Create coverage history directory
+        run: |
+          mkdir -p coverage-history/pr-${{ github.event.pull_request.number }}
+          cp coverage/coverage-summary.json coverage-history/pr-${{ github.event.pull_request.number }}/
 
       - name: Post PR comment with coverage
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: coverage-report
           message: |
-            ${{ steps.cov.outputs.SUMMARY }}
+            ## 📊 Test Coverage Report - PR #${{ github.event.pull_request.number }}
+            
+            ${{ steps.coverage.outputs.SUMMARY }}
 
-            ▶️ Full HTML report will be published under GitHub Pages:
-            `https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/`
+            ### 📈 Coverage Details
+            - **HTML Report**: [View Full Coverage Report](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/index.html)
+            - **API Endpoint**: `/coverage/pr/${{ github.event.pull_request.number }}`
+            - **Compare Coverage**: `/coverage/compare?base=main&compare=${{ github.event.pull_request.number }}`
+
+            ### 🔄 Real-time Updates
+            This report will be updated automatically when new commits are pushed.
+
+            ---
+            *Generated on ${{ github.event.pull_request.updated_at }} | Commit: ${{ github.sha }}*
+
+      - name: Save coverage for history
+        if: success()
+        run: |
+          echo "Coverage saved for PR ${{ github.event.pull_request.number }}"
+          # Bu kısım ileride coverage history API'sine entegre edilecek
