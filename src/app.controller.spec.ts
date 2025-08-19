@@ -7,7 +7,6 @@ import { CoverageGateway } from './coverage/coverage.gateway';
 
 describe('AppController', () => {
   let appController: AppController;
-  let appService: AppService;
 
   // Mock services
   const mockGitHubService = {
@@ -49,13 +48,14 @@ describe('AppController', () => {
     }).compile();
 
     appController = app.get<AppController>(AppController);
-    appService = app.get<AppService>(AppService);
   });
 
   describe('root', () => {
     it('should return welcome message', () => {
       const result = appController.getHello();
-      expect(result).toBe('NestJS Tester Agent - AI-Powered Testing & Coverage Platform');
+      expect(result).toBe(
+        'NestJS Tester Agent - AI-Powered Testing & Coverage Platform',
+      );
     });
   });
 
@@ -76,7 +76,7 @@ describe('AppController', () => {
           connected_clients: 0,
           active_subscriptions: 0,
         },
-        timestamp: expect.any(String),
+        timestamp: expect.any(String) as string,
       });
     });
   });
@@ -86,10 +86,10 @@ describe('AppController', () => {
       const result = appController.getHealth();
       expect(result).toEqual({
         status: 'ok',
-        timestamp: expect.any(String),
-        uptime: expect.any(Number),
-        memory: expect.any(Object),
-        version: expect.any(String),
+        timestamp: expect.any(String) as string,
+        uptime: expect.any(Number) as number,
+        memory: expect.any(Object) as object,
+        version: expect.any(String) as string,
       });
     });
   });
@@ -117,13 +117,18 @@ describe('AppController', () => {
 
       mockGitHubService.fetchRepository.mockResolvedValue(mockRepo);
       mockCoverageService.getCurrentCoverage.mockResolvedValue(mockCoverage);
-      mockCoverageService.getAllCoverageReports.mockResolvedValue([mockCoverage]);
+      mockCoverageService.getAllCoverageReports.mockResolvedValue([
+        mockCoverage,
+      ]);
 
       const result = await appController.analyzeRepository('owner', 'repo');
 
       expect(result.repository.name).toBe('test-repo');
       expect(result.coverage.current).toEqual(mockCoverage);
-      expect(mockGitHubService.fetchRepository).toHaveBeenCalledWith('owner', 'repo');
+      expect(mockGitHubService.fetchRepository).toHaveBeenCalledWith(
+        'owner',
+        'repo',
+      );
     });
   });
 
@@ -146,8 +151,14 @@ describe('AppController', () => {
 
       expect(result.success).toBe(true);
       expect(result.coverage).toEqual(mockCoverage);
-      expect(mockCoverageService.savePRCoverage).toHaveBeenCalledWith('123', mockCoverage);
-      expect(mockCoverageGateway.broadcastCoverageUpdate).toHaveBeenCalledWith('123', mockCoverage);
+      expect(mockCoverageService.savePRCoverage).toHaveBeenCalledWith(
+        '123',
+        mockCoverage,
+      );
+      expect(mockCoverageGateway.broadcastCoverageUpdate).toHaveBeenCalledWith(
+        '123',
+        mockCoverage,
+      );
     });
   });
 });
