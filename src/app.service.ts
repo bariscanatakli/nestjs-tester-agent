@@ -39,16 +39,17 @@ export class AppService {
   async analyzeRepository(owner: string, repo: string) {
     try {
       this.logger.log(`Starting repository analysis: ${owner}/${repo}`);
-      
+
       // Fetch repository data
       const repoData = await this.githubService.fetchRepository(owner, repo);
-      
+
       // Get current coverage if available
       const currentCoverage = await this.coverageService.getCurrentCoverage();
-      
+
       // Get recent coverage reports
-      const coverageHistory = await this.coverageService.getAllCoverageReports();
-      
+      const coverageHistory =
+        await this.coverageService.getAllCoverageReports();
+
       return {
         repository: {
           name: repoData.name,
@@ -68,7 +69,10 @@ export class AppService {
         },
       };
     } catch (error) {
-      this.logger.error(`Failed to analyze repository ${owner}/${repo}:`, error);
+      this.logger.error(
+        `Failed to analyze repository ${owner}/${repo}:`,
+        error,
+      );
       throw error;
     }
   }
@@ -79,17 +83,20 @@ export class AppService {
       if (coverage) {
         // Save coverage for this PR
         await this.coverageService.savePRCoverage(prNumber, coverage);
-        
+
         // Broadcast update via WebSocket
         this.coverageGateway.broadcastCoverageUpdate(prNumber, coverage);
-        
+
         this.logger.log(`Coverage updated for PR ${prNumber}`);
         return { success: true, coverage };
       }
-      
+
       return { success: false, message: 'No coverage data available' };
     } catch (error) {
-      this.logger.error(`Failed to trigger coverage update for PR ${prNumber}:`, error);
+      this.logger.error(
+        `Failed to trigger coverage update for PR ${prNumber}:`,
+        error,
+      );
       throw error;
     }
   }

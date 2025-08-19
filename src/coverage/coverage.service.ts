@@ -23,7 +23,10 @@ export interface CoverageDiff {
 @Injectable()
 export class CoverageService {
   private readonly logger = new Logger(CoverageService.name);
-  private readonly coverageHistoryDir = path.join(process.cwd(), 'coverage-history');
+  private readonly coverageHistoryDir = path.join(
+    process.cwd(),
+    'coverage-history',
+  );
 
   constructor() {
     this.ensureCoverageHistoryDir();
@@ -42,11 +45,15 @@ export class CoverageService {
         return [];
       }
 
-      const reports = fs.readdirSync(this.coverageHistoryDir)
-        .filter(dir => dir.startsWith('pr-'))
-        .map(dir => this.loadCoverageReport(dir))
-        .filter(report => report !== null)
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      const reports = fs
+        .readdirSync(this.coverageHistoryDir)
+        .filter((dir) => dir.startsWith('pr-'))
+        .map((dir) => this.loadCoverageReport(dir))
+        .filter((report) => report !== null)
+        .sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        );
 
       return reports;
     } catch (error) {
@@ -57,8 +64,12 @@ export class CoverageService {
 
   async getPRCoverage(prNumber: string): Promise<CoverageSummary | null> {
     try {
-      const reportPath = path.join(this.coverageHistoryDir, `pr-${prNumber}`, 'coverage-summary.json');
-      
+      const reportPath = path.join(
+        this.coverageHistoryDir,
+        `pr-${prNumber}`,
+        'coverage-summary.json',
+      );
+
       if (!fs.existsSync(reportPath)) {
         this.logger.warn(`Coverage report not found for PR ${prNumber}`);
         return null;
@@ -78,7 +89,7 @@ export class CoverageService {
   async savePRCoverage(prNumber: string, coverage: any): Promise<void> {
     try {
       const prDir = path.join(this.coverageHistoryDir, `pr-${prNumber}`);
-      
+
       if (!fs.existsSync(prDir)) {
         fs.mkdirSync(prDir, { recursive: true });
       }
@@ -98,7 +109,10 @@ export class CoverageService {
     }
   }
 
-  async compareCoverage(basePR: string, comparePR: string): Promise<{
+  async compareCoverage(
+    basePR: string,
+    comparePR: string,
+  ): Promise<{
     base: CoverageSummary | null;
     compare: CoverageSummary | null;
     diff: CoverageDiff | null;
@@ -123,24 +137,42 @@ export class CoverageService {
         diff,
       };
     } catch (error) {
-      this.logger.error(`Failed to compare coverage between PR ${basePR} and ${comparePR}:`, error);
+      this.logger.error(
+        `Failed to compare coverage between PR ${basePR} and ${comparePR}:`,
+        error,
+      );
       throw error;
     }
   }
 
-  private calculateCoverageDiff(base: CoverageSummary, compare: CoverageSummary): CoverageDiff {
+  private calculateCoverageDiff(
+    base: CoverageSummary,
+    compare: CoverageSummary,
+  ): CoverageDiff {
     return {
-      statements: Number((compare.total.statements.pct - base.total.statements.pct).toFixed(2)),
-      branches: Number((compare.total.branches.pct - base.total.branches.pct).toFixed(2)),
-      functions: Number((compare.total.functions.pct - base.total.functions.pct).toFixed(2)),
-      lines: Number((compare.total.lines.pct - base.total.lines.pct).toFixed(2)),
+      statements: Number(
+        (compare.total.statements.pct - base.total.statements.pct).toFixed(2),
+      ),
+      branches: Number(
+        (compare.total.branches.pct - base.total.branches.pct).toFixed(2),
+      ),
+      functions: Number(
+        (compare.total.functions.pct - base.total.functions.pct).toFixed(2),
+      ),
+      lines: Number(
+        (compare.total.lines.pct - base.total.lines.pct).toFixed(2),
+      ),
     };
   }
 
   private loadCoverageReport(prDir: string): CoverageSummary | null {
     try {
-      const reportPath = path.join(this.coverageHistoryDir, prDir, 'coverage-summary.json');
-      
+      const reportPath = path.join(
+        this.coverageHistoryDir,
+        prDir,
+        'coverage-summary.json',
+      );
+
       if (!fs.existsSync(reportPath)) {
         return null;
       }
@@ -155,8 +187,12 @@ export class CoverageService {
 
   async getCurrentCoverage(): Promise<CoverageSummary | null> {
     try {
-      const coveragePath = path.join(process.cwd(), 'coverage', 'coverage-summary.json');
-      
+      const coveragePath = path.join(
+        process.cwd(),
+        'coverage',
+        'coverage-summary.json',
+      );
+
       if (!fs.existsSync(coveragePath)) {
         this.logger.warn('Current coverage summary not found');
         return null;
@@ -173,9 +209,12 @@ export class CoverageService {
     }
   }
 
-  generateCoverageMarkdown(coverage: CoverageSummary, previousCoverage?: CoverageSummary): string {
+  generateCoverageMarkdown(
+    coverage: CoverageSummary,
+    previousCoverage?: CoverageSummary,
+  ): string {
     const { total } = coverage;
-    
+
     let markdown = `## 📊 Test Coverage Report\n\n`;
     markdown += `| Metric | Coverage | Covered | Total |\n`;
     markdown += `|--------|----------|---------|-------|\n`;
@@ -187,7 +226,7 @@ export class CoverageService {
     if (previousCoverage) {
       const diff = this.calculateCoverageDiff(previousCoverage, coverage);
       markdown += `### 📈 Coverage Changes\n\n`;
-      
+
       const formatDiff = (value: number) => {
         if (value > 0) return `+${value}% 📈`;
         if (value < 0) return `${value}% 📉`;
@@ -203,7 +242,7 @@ export class CoverageService {
     }
 
     markdown += `*Generated on ${new Date(coverage.timestamp).toLocaleString()}*`;
-    
+
     return markdown;
   }
 }

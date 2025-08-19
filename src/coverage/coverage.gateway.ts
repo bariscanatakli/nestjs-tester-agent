@@ -17,12 +17,17 @@ import { CoverageSummary } from './coverage.service';
   },
   namespace: '/coverage',
 })
-export class CoverageGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class CoverageGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
 
   private readonly logger = new Logger(CoverageGateway.name);
-  private connectedClients = new Map<string, { socket: Socket; subscriptions: Set<string> }>();
+  private connectedClients = new Map<
+    string,
+    { socket: Socket; subscriptions: Set<string> }
+  >();
 
   handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
@@ -68,7 +73,9 @@ export class CoverageGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
 
     clientData.subscriptions.delete(data.prNumber);
-    this.logger.log(`Client ${client.id} unsubscribed from PR ${data.prNumber}`);
+    this.logger.log(
+      `Client ${client.id} unsubscribed from PR ${data.prNumber}`,
+    );
 
     return {
       event: 'unsubscribed',
@@ -102,7 +109,9 @@ export class CoverageGateway implements OnGatewayConnection, OnGatewayDisconnect
     this.connectedClients.forEach((clientData, clientId) => {
       if (clientData.subscriptions.has(prNumber)) {
         clientData.socket.emit('coverage-update', message);
-        this.logger.log(`Sent coverage update for PR ${prNumber} to client ${clientId}`);
+        this.logger.log(
+          `Sent coverage update for PR ${prNumber} to client ${clientId}`,
+        );
       }
     });
 
@@ -110,7 +119,11 @@ export class CoverageGateway implements OnGatewayConnection, OnGatewayDisconnect
     this.server.emit('global-coverage-update', message);
   }
 
-  broadcastPRStatusUpdate(prNumber: string, status: 'opened' | 'closed' | 'merged', details?: any) {
+  broadcastPRStatusUpdate(
+    prNumber: string,
+    status: 'opened' | 'closed' | 'merged',
+    details?: any,
+  ) {
     const message = {
       event: 'pr-status-update',
       prNumber,

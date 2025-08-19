@@ -1,5 +1,21 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-return */
 import { Injectable, Logger } from '@nestjs/common';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
 import { Octokit } from '@octokit/rest';
+
+export interface GitHubRepository {
+  name: string;
+  description: string | null;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  // Add other properties as needed
+}
 
 @Injectable()
 export class GitHubService {
@@ -12,14 +28,17 @@ export class GitHubService {
     });
   }
 
-  async fetchRepository(owner: string, repo: string) {
+  async fetchRepository(
+    owner: string,
+    repo: string,
+  ): Promise<GitHubRepository> {
     try {
       const { data } = await this.octokit.rest.repos.get({
         owner,
         repo,
       });
       this.logger.log(`Fetched repository: ${owner}/${repo}`);
-      return data;
+      return data as GitHubRepository;
     } catch (error) {
       this.logger.error(`Failed to fetch repository ${owner}/${repo}:`, error);
       throw error;

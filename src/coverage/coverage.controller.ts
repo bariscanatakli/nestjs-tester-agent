@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Query, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { CoverageService, CoverageSummary } from './coverage.service';
 
 @Controller('coverage')
@@ -85,7 +92,10 @@ export class CoverageController {
     }
 
     try {
-      const comparison = await this.coverageService.compareCoverage(basePR, comparePR);
+      const comparison = await this.coverageService.compareCoverage(
+        basePR,
+        comparePR,
+      );
       return {
         success: true,
         data: comparison,
@@ -114,7 +124,8 @@ export class CoverageController {
 
       let previousCoverage: CoverageSummary | undefined;
       if (previousPR) {
-        previousCoverage = await this.coverageService.getPRCoverage(previousPR) || undefined;
+        previousCoverage =
+          (await this.coverageService.getPRCoverage(previousPR)) || undefined;
       }
 
       const markdown = this.coverageService.generateCoverageMarkdown(
